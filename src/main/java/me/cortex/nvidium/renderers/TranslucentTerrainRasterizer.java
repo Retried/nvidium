@@ -4,8 +4,8 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import me.cortex.nvidium.gl.shader.Shader;
 import me.cortex.nvidium.sodiumCompat.ShaderLoader;
 import me.cortex.nvidium.mixin.minecraft.LightMapAccessor;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.opengl.GL12C;
 import org.lwjgl.opengl.GL30C;
 import org.lwjgl.opengl.GL45;
@@ -24,9 +24,9 @@ public class TranslucentTerrainRasterizer extends Phase {
     private final int lightSampler = glGenSamplers();
 
     private final Shader shader = Shader.make()
-            .addSource(TASK, ShaderLoader.parse(Identifier.of("nvidium", "terrain/translucent/task.glsl")))
-            .addSource(MESH, ShaderLoader.parse(Identifier.of("nvidium", "terrain/translucent/mesh.glsl")))
-            .addSource(FRAGMENT, ShaderLoader.parse(Identifier.of("nvidium", "terrain/frag.frag"), builder->{builder.add("TRANSLUCENT_PASS");}))
+            .addSource(TASK, ShaderLoader.parse(new ResourceLocation("nvidium", "terrain/translucent/task.glsl")))
+            .addSource(MESH, ShaderLoader.parse(new ResourceLocation("nvidium", "terrain/translucent/mesh.glsl")))
+            .addSource(FRAGMENT, ShaderLoader.parse(new ResourceLocation("nvidium", "terrain/frag.frag"), builder->{builder.add("TRANSLUCENT_PASS");}))
             .compile();
 
     public TranslucentTerrainRasterizer() {
@@ -51,8 +51,8 @@ public class TranslucentTerrainRasterizer extends Phase {
     public void raster(int regionCount, long commandAddr) {
         shader.bind();
 
-        int blockId = MinecraftClient.getInstance().getTextureManager().getTexture(Identifier.of("minecraft", "textures/atlas/blocks.png")).getGlId();
-        int lightId = ((LightMapAccessor)MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager()).getTexture().getGlId();
+        int blockId = Minecraft.getInstance().getTextureManager().getTexture(new ResourceLocation("minecraft", "textures/atlas/blocks.png")).getId();
+        int lightId = ((LightMapAccessor)Minecraft.getInstance().gameRenderer.lightTexture()).getTexture().getId();
 
         GL45C.glBindSampler(0, blockSampler);
         GL45C.glBindSampler(1, lightSampler);

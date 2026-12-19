@@ -18,8 +18,7 @@ import me.cortex.nvidium.util.UploadingBufferStream;
 import me.jellysquid.mods.sodium.client.SodiumClientMod;
 import me.jellysquid.mods.sodium.client.render.chunk.ChunkRenderMatrices;
 import me.jellysquid.mods.sodium.client.render.viewport.Viewport;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.Minecraft;
 import org.joml.*;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.system.MemoryUtil;
@@ -181,8 +180,8 @@ public class RenderPipeline {
         //Clear the first gl error, not our fault
         //glGetError();
 
-        int screenWidth = MinecraftClient.getInstance().getWindow().getFramebufferWidth();
-        int screenHeight = MinecraftClient.getInstance().getWindow().getFramebufferHeight();
+        int screenWidth = Minecraft.getInstance().getWindow().getWidth();
+        int screenHeight = Minecraft.getInstance().getWindow().getHeight();
 
         int visibleRegions = 0;
 
@@ -295,7 +294,7 @@ public class RenderPipeline {
             addr += 4;
             MemoryUtil.memPutFloat(addr, RenderSystem.getShaderFogEnd());//FogEnd
             addr += 4;
-            MemoryUtil.memPutInt(addr, RenderSystem.getShaderFogShape().getId());//IsSphericalFog
+            MemoryUtil.memPutInt(addr, RenderSystem.getShaderFogShape().getIndex());//IsSphericalFog
             addr += 4;
             int flags = 0;
             flags |= SodiumClientMod.options().performance.useBlockFaceCulling?1:0;
@@ -459,7 +458,7 @@ public class RenderPipeline {
         {
             glEnable(GL_DEPTH_TEST);
             RenderSystem.enableBlend();
-            RenderSystem.blendFuncSeparate(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
+            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
             translucencyTerrainRasterizer.raster(prevRegionCount, translucencyCommandBuffer.getDeviceAddress());
             RenderSystem.disableBlend();
             RenderSystem.defaultBlendFunc();

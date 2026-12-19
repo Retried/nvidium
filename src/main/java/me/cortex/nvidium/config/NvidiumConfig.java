@@ -4,7 +4,7 @@ import com.google.gson.FieldNamingPolicy;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import me.cortex.nvidium.Nvidium;
-import net.fabricmc.loader.api.FabricLoader;
+import net.minecraftforge.fml.loading.FMLPaths;
 
 import java.io.FileReader;
 import java.io.IOException;
@@ -18,7 +18,6 @@ public class NvidiumConfig {
     public int max_geometry_memory = 2048;
     public boolean automatic_memory = true;
 
-    public boolean async_bfs = true;
 
     public int region_keep_distance = 32;
 
@@ -58,8 +57,6 @@ public class NvidiumConfig {
     }
 
     private static Path getConfigPath() {
-        return FabricLoader.getInstance()
-                .getConfigDir()
-                .resolve("nvidium-config.json");
+        return FMLPaths.CONFIGDIR.get().resolve("nvidium-config.json");
     }
 }

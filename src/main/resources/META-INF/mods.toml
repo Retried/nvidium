@@ -1,0 +1,38 @@
+modLoader="javafml"
+loaderVersion="[43,)"
+license="LGPL-3.0"
+issueTrackerURL="https://github.com/Retried/nvidium/issues"
+
+[[mods]]
+modId="nvidium"
+version="${version}"
+displayName="Nvidium"
+logoFile="nvidium.png"
+authors="Cortex (port to Forge 1.19.2 and Embeddium: Retried)"
+description='''
+Replacement terrain renderer for Embeddium that uses NVIDIA mesh shaders to draw huge amounts of terrain.
+Needs an NVIDIA GTX 16xx / RTX card (Turing or newer); on other cards it turns itself off and Embeddium renders as usual.
+'''
+# Client-only mod: servers do not need it
+displayTest="IGNORE_ALL_VERSION"
+
+[[dependencies.nvidium]]
+modId="forge"
+mandatory=true
+versionRange="[43,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.nvidium]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.19.2]"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.nvidium]]
+modId="embeddium"
+mandatory=true
+versionRange="[0.3.36,0.4)"
+ordering="AFTER"
+side="CLIENT"

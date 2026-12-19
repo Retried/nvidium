@@ -1,78 +1,87 @@
 plugins {
-    id 'fabric-loom' version '1.7-SNAPSHOT'
-    id 'maven-publish'
+    id 'net.minecraftforge.gradle' version '6.0.29'
+    id 'org.spongepowered.mixin' version '0.7.38'
 }
 
-def gitCommitHash = { ->
-    def stdout = new ByteArrayOutputStream()
-    exec {
-        commandLine 'git', 'rev-parse', '--short', 'HEAD'
-        standardOutput = stdout
-    }
-    return stdout.toString().trim()
+version = "${mod_version}+mc${minecraft_version}"
+group = maven_group
+
+base {
+    archivesName = archives_base_name
 }
-def buildtime = System.currentTimeSeconds()
 
-version = project.mod_version
-group = project.maven_group
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-sourceCompatibility = JavaVersion.VERSION_21
-targetCompatibility = JavaVersion.VERSION_21
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
 
-apply plugin: "fabric-loom"
+minecraft {
+    mappings channel: 'official', version: minecraft_version
 
-loom {
-    mixin.defaultRefmapName = "nvidium.refmap.json"
     runs {
-        it.configureEach {
-            vmArgs("-Xmx8G", "-XX:+UseZGC")
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'info'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+
+            mods {
+                nvidium {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        client {
         }
     }
 }
 
-
-processResources {
-    inputs.properties("version": project.version, "commit": gitCommitHash, "buildtime":buildtime)
-
-    archivesBaseName = "nvidium"
-    filesMatching("fabric.mod.json") {
-        expand "commit": gitCommitHash, "version": project.version, "buildtime": buildtime
-    }
+mixin {
+    add sourceSets.main, 'nvidium.refmap.json'
+    config 'nvidium.mixins.json'
 }
 
 repositories {
-    exclusiveContent {
-        forRepository {
-            maven {
-                name = "Modrinth"
-                url = "https://api.modrinth.com/maven"
-            }
-        }
-        filter {
-            includeGroup "maven.modrinth"
-        }
+    mavenCentral()
+    // Embeddium is not published for this backport, so it is read from libs/
+    flatDir {
+        dirs 'libs'
     }
 }
 
 dependencies {
-    // To change the versions see the gradle.properties file
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
-    // Fabric API
-    modImplementation(fabricApi.module("fabric-api-base", project.fabric_version))
-    modImplementation(fabricApi.module("fabric-block-view-api-v2", project.fabric_version))
-    modImplementation(fabricApi.module("fabric-rendering-fluids-v1", project.fabric_version))
+    implementation fg.deobf("blank:embeddium:${embeddium_version}")
+    // Embeddium ships JOML in its jar; Minecraft 1.19.2 has no JOML of its own
+    compileOnly 'org.joml:joml:1.10.5'
 
-    modImplementation("net.fabricmc.fabric-api:fabric-rendering-data-attachment-v1:0.3.40+73761d2e3b")
-    modImplementation(fabricApi.module("fabric-resource-loader-v0", project.fabric_version))
-
-    modImplementation "maven.modrinth:sodium:mc1.21-0.5.11"
-
-    //modImplementation "maven.modrinth:c2me-fabric:0.2.0+alpha.10.49+1.19.4"
-    //modImplementation "maven.modrinth:chunks-fade-in:v1.0.3-1.19.4"
-    //modImplementation "maven.modrinth:immersiveportals:v2.7.3-mc1.19.4"
-    modCompileOnly "maven.modrinth:iris:1.7.0+1.20.6"
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/mods.toml') {
+        expand 'version': project.version
+    }
+}
+
+jar {
+    manifest {
+        attributes([
+                'Specification-Title'     : 'nvidium',
+                'Specification-Vendor'    : 'Cortex',
+                'Specification-Version'   : '1',
+                'Implementation-Title'    : 'Nvidium',
+                'Implementation-Version'  : project.version,
+                'Implementation-Vendor'   : 'Cortex',
+                'MixinConfigs'            : 'nvidium.mixins.json'
+        ])
+    }
+    from('LICENSE.txt')
+}
+
+jar.finalizedBy('reobfJar')

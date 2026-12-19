@@ -1,7 +1,6 @@
 package me.cortex.nvidium;
 
 import me.cortex.nvidium.gl.RenderDevice;
-import me.cortex.nvidium.managers.AsyncOcclusionTracker;
 import me.cortex.nvidium.managers.SectionManager;
 import me.cortex.nvidium.sodiumCompat.NvidiumCompactChunkVertex;
 import me.cortex.nvidium.util.DownloadTaskStream;
@@ -12,8 +11,6 @@ import me.jellysquid.mods.sodium.client.render.chunk.RenderSection;
 import me.jellysquid.mods.sodium.client.render.chunk.compile.ChunkBuildOutput;
 import me.jellysquid.mods.sodium.client.render.chunk.vertex.format.impl.CompactChunkVertex;
 import me.jellysquid.mods.sodium.client.render.viewport.Viewport;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.texture.Sprite;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4fc;
 import org.joml.Matrix4x3fc;
@@ -35,14 +32,12 @@ public class NvidiumWorldRenderer {
     private final SectionManager sectionManager;
     private final RenderPipeline renderPipeline;
 
-    private final AsyncOcclusionTracker asyncChunkTracker;
 
     //Max memory that the gpu can use to store geometry in mb
     private long max_geometry_memory;
     private long last_sample_time;
 
-    //Note: the reason that asyncChunkTracker is passed in as an already constructed object is cause of the amount of argmuents it takes to construct it
-    public NvidiumWorldRenderer(AsyncOcclusionTracker asyncChunkTracker) {
+    public NvidiumWorldRenderer() {
         int frames = SodiumClientMod.options().advanced.cpuRenderAheadLimit+1;
         //32 mb upload buffer
         this.uploadStream = new UploadingBufferStream(device, 32000000);
@@ -55,7 +50,6 @@ public class NvidiumWorldRenderer {
         this.renderPipeline = new RenderPipeline(device, uploadStream, downloadStream, sectionManager);
 
 
-        this.asyncChunkTracker = asyncChunkTracker;
     }
 
     public void enqueueRegionSort(int regionId) {
@@ -66,9 +60,6 @@ public class NvidiumWorldRenderer {
         uploadStream.delete();
         downloadStream.delete();
         renderPipeline.delete();
-        if (asyncChunkTracker != null) {
-            asyncChunkTracker.delete();
-        }
 
         sectionManager.destroy();
     }
@@ -112,9 +103,6 @@ public class NvidiumWorldRenderer {
          */
         debugInfo.add("Mem" + (Nvidium.SUPPORTS_PERSISTENT_SPARSE_ADDRESSABLE_BUFFER?"":" (fallback)") + ": " + (Nvidium.SUPPORTS_PERSISTENT_SPARSE_ADDRESSABLE_BUFFER?this.sectionManager.terrainAreana.getAllocatedMB():this.sectionManager.terrainAreana.getUsedMB()) + "/"+ this.max_geometry_memory + String.format(", F: %.2f", sectionManager.terrainAreana.getFragmentation()*100));
         debugInfo.add("Regions: " + sectionManager.getRegionManager().regionCount() + "/" + sectionManager.getRegionManager().maxRegions());
-        if (this.asyncChunkTracker != null) {
-            debugInfo.add("A-BFS: " + asyncChunkTracker.getIterationTime() + " Q: " + Arrays.toString(this.asyncChunkTracker.getBuildQueueSizes()));//Async BFS iteration time:, Build queue sizes:
-        }
         this.renderPipeline.addDebugInfo(debugInfo);
     }
 
@@ -129,40 +117,13 @@ public class NvidiumWorldRenderer {
         }
     }
 
-    public void update(Camera camera, Viewport viewport, int frame, boolean spectator) {
-        if (asyncChunkTracker != null) {
-            asyncChunkTracker.update(viewport, camera, spectator);
-        }
-    }
 
-    public int getAsyncFrameId() {
-        if (asyncChunkTracker != null) {
-            return asyncChunkTracker.getFrame();
-        } else {
-            return -1;
-        }
-    }
 
-    public List<RenderSection> getSectionsWithEntities() {
-        if (asyncChunkTracker != null) {
-            return asyncChunkTracker.getLatestSectionsWithEntities();
-        } else {
-            return List.of();
-        }
-    }
 
     public SectionManager getSectionManager() {
         return sectionManager;
     }
 
-    @Nullable
-    public Sprite[] getAnimatedSpriteSet() {
-        if (asyncChunkTracker != null) {
-            return asyncChunkTracker.getVisibleAnimatedSprites();
-        } else {
-            return new Sprite[0];
-        }
-    }
 
     public void setTransformation(int id, Matrix4fc transform) {
         this.renderPipeline.setTransformation(id, transform);
@@ -172,13 +133,6 @@ public class NvidiumWorldRenderer {
         this.renderPipeline.setOrigin(id, x, y, z);
     }
 
-    public int getAsyncBfsVisibilityCount() {
-        if (this.asyncChunkTracker != null) {
-            return this.asyncChunkTracker.getLastVisibilityCount();
-        } else {
-            return -1;
-        }
-    }
     public int getMaxGeometryMemory() {
         return (int) max_geometry_memory;
     }

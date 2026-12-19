@@ -1,6 +1,8 @@
 {
   "required": true,
+  "minVersion": "0.8",
   "package": "me.cortex.nvidium.mixin",
+  "refmap": "nvidium.refmap.json",
   "compatibilityLevel": "JAVA_17",
   "client": [
     "minecraft.LightMapAccessor",
@@ -8,17 +10,11 @@
     "minecraft.MixinGameRenderer",
     "minecraft.MixinWindow",
     "minecraft.MixinWorldRenderer",
-    "sodium.MixinChunkBuilder",
     "sodium.MixinChunkBuilderMeshingTask",
     "sodium.MixinChunkBuildOutput",
-    "sodium.MixinChunkJobQueue",
-    "sodium.MixinOptionFlag",
     "sodium.MixinRenderRegionManager",
-    "sodium.MixinRenderSection",
     "sodium.MixinRenderSectionManager",
-    "sodium.MixinSodiumOptionsGUI",
-    "sodium.MixinSodiumWorldRenderer",
-    "sodium.SodiumWorldRendererAccessor"
+    "sodium.MixinSodiumWorldRenderer"
   ],
   "injectors": {
     "defaultRequire": 1

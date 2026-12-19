@@ -3,12 +3,13 @@ package me.cortex.nvidium.sodiumCompat;
 import it.unimi.dsi.fastutil.ints.IntArrays;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import me.cortex.nvidium.Nvidium;
+import org.embeddedt.embeddium.render.ShaderModBridge;
 import me.jellysquid.mods.sodium.client.model.quad.properties.ModelQuadFacing;
 import me.jellysquid.mods.sodium.client.render.chunk.compile.ChunkBuildOutput;
 import me.jellysquid.mods.sodium.client.render.chunk.terrain.DefaultTerrainRenderPasses;
 import me.jellysquid.mods.sodium.client.util.NativeBuffer;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+
 import org.joml.Vector3f;
 import org.joml.Vector3i;
 import org.lwjgl.system.MemoryUtil;
@@ -66,7 +67,7 @@ public class SodiumResultCompatibility {
         long outPtr = MemoryUtil.memAddress(output.getDirectBuffer());
         //NOTE: mutates the input translucent geometry
 
-        var cameraPos = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
+        var cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
 
         float cpx = (float) (cameraPos.x - (result.render.getChunkX()<<4));
         float cpy = (float) (cameraPos.y - (result.render.getChunkY()<<4));
@@ -204,7 +205,7 @@ public class SodiumResultCompatibility {
                         short sflags = MemoryUtil.memGetByte(base + 6L);
                         short mipbits = (short) ((sflags&(3<<1))>>1);
                         //mipping, remap 0.5 cut to 0.1 when iris is loaded
-                        if (mipbits == 0b10 && IrisCheck.IRIS_LOADED) {
+                        if (mipbits == 0b10 && ShaderModBridge.isShaderModPresent()) {
                             mipbits = 0b01;
                         }
                         byte flags = (byte) (((sflags&1)<<2) | mipbits);

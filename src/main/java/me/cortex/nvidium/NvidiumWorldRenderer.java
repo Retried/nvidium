@@ -69,6 +69,8 @@ public class NvidiumWorldRenderer {
     }
 
     public void renderFrame(Viewport viewport, ChunkRenderMatrices matrices, double x, double y, double z) {
+        // Forge port: queued before the frame so the uploads are committed with the frame's other uploads
+        sectionManager.resortTranslucents(x, y, z);
         renderPipeline.renderFrame(viewport, matrices, x, y, z);
 
         while (sectionManager.terrainAreana.getUsedMB() > (max_geometry_memory - 100)) {

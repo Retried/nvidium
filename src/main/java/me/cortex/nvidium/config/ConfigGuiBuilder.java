@@ -85,7 +85,8 @@ public class ConfigGuiBuilder {
                         .setTooltip(Component.translatable("nvidium.options.max_gpu_memory.tooltip"))
                         .setControl(option -> new SliderControl(option, 2048, 32768, 512, ControlValueFormatter.translateVariable("nvidium.options.mb")))
                         .setImpact(OptionImpact.VARIES)
-                        .setEnabled(Nvidium.IS_ENABLED && !Nvidium.config.automatic_memory)
+                        // re-checked while the screen is open, so the slider unlocks as soon as the automatic limit is turned off and applied
+                        .setEnabledPredicate(() -> Nvidium.IS_ENABLED && !Nvidium.config.automatic_memory)
                         .setBinding((opts, value) -> opts.max_geometry_memory = value, opts -> opts.max_geometry_memory)
                         .setFlags(Nvidium.SUPPORTS_PERSISTENT_SPARSE_ADDRESSABLE_BUFFER?new OptionFlag[0]:new OptionFlag[]{OptionFlag.REQUIRES_RENDERER_RELOAD})
                         .build()

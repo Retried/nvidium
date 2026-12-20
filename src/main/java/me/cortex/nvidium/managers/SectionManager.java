@@ -36,6 +36,9 @@ public class SectionManager {
 
     private final LongSet hiddenSectionKeys = new LongOpenHashSet();
 
+    // Forge port: re-sorts the translucent quads near the camera when it moves
+    private final TranslucentResorter translucentResorter = new TranslucentResorter();
+
     public SectionManager(RenderDevice device, long fallbackMemorySize, UploadingBufferStream uploadStream, int quadVertexSize, NvidiumWorldRenderer worldRenderer) {
         int maxRegions = 50_000;
 
@@ -88,6 +91,10 @@ public class SectionManager {
 
             long geometryUpload = terrainAreana.upload(uploadStream, terrainAddress);
             MemoryUtil.memCopy(MemoryUtil.memAddress(output.geometry().getDirectBuffer()), geometryUpload, output.geometry().getLength());
+
+            var camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            this.translucentResorter.onSectionUploaded(sectionKey, MemoryUtil.memAddress(output.geometry().getDirectBuffer()),
+                    Short.toUnsignedInt(output.offsets()[7]), terrainAddress, camera.x, camera.y, camera.z);
         }
 
 
@@ -150,6 +157,7 @@ public class SectionManager {
     }
 
     private void deleteSection(long sectionKey) {
+        this.translucentResorter.onSectionRemoved(sectionKey);
         int sectionIdx = this.section2id.remove(sectionKey);
         if (sectionIdx != -1) {
             int terrainIndex = this.section2terrain.remove(sectionKey);
@@ -161,7 +169,15 @@ public class SectionManager {
         }
     }
 
+    /**
+     * Forge port: sorts the translucent quads of the sections near the camera again after it moved.
+     */
+    public void resortTranslucents(double x, double y, double z) {
+        this.translucentResorter.update(x, y, z, this.terrainAreana, this.uploadStream);
+    }
+
     public void destroy() {
+        this.translucentResorter.delete();
         this.regionManager.destroy();
         this.terrainAreana.delete();
     }

@@ -4,6 +4,8 @@ import me.cortex.nvidium.config.NvidiumConfig;
 import net.minecraft.Util;
 import org.embeddedt.embeddium.render.ShaderModBridge;
 import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.NVXGPUMemoryInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -15,6 +17,11 @@ public class Nvidium {
     public static boolean IS_DEBUG = System.getProperty("nvidium.isDebug", "false").equals("TRUE");
     public static boolean SUPPORTS_PERSISTENT_SPARSE_ADDRESSABLE_BUFFER = true;
     public static boolean FORCE_DISABLE = false;
+
+    public static final int MIN_GEOMETRY_MEMORY_MB = 2048;
+    public static final int GEOMETRY_MEMORY_STEP_MB = 512;
+    /** Upper end of the "Max gpu memory" option in MB: the card's dedicated VRAM, or 32 GB if the driver does not report it */
+    public static int GEOMETRY_MEMORY_LIMIT_MB = 32768;
 
     public static NvidiumConfig config = NvidiumConfig.loadOrCreate();
 
@@ -45,8 +52,29 @@ public class Nvidium {
 
         if (IS_COMPATIBLE) {
             LOGGER.info("Enabling Nvidium");
+            if (cap.GL_NVX_gpu_memory_info) {
+                int dedicatedKb = GL11.glGetInteger(NVXGPUMemoryInfo.GL_GPU_MEMORY_INFO_DEDICATED_VIDMEM_NVX);
+                if (dedicatedKb > 0) {
+                    GEOMETRY_MEMORY_LIMIT_MB = geometryMemoryLimit(dedicatedKb);
+                    LOGGER.info("Dedicated VRAM: {} MB, max gpu memory option goes up to {} MB", dedicatedKb / 1024, GEOMETRY_MEMORY_LIMIT_MB);
+                }
+            }
         }
         IS_ENABLED = IS_COMPATIBLE;
+    }
+
+    /**
+     * Rounds to the nearest slider step, because drivers can report slightly less than the nominal size (8188 MB on an
+     * 8 GB card). Stays one step above the minimum, since the slider needs a range.
+     */
+    static int geometryMemoryLimit(int dedicatedKb) {
+        int steps = Math.round(dedicatedKb / 1024f / GEOMETRY_MEMORY_STEP_MB);
+        return Math.max(MIN_GEOMETRY_MEMORY_MB + GEOMETRY_MEMORY_STEP_MB, steps * GEOMETRY_MEMORY_STEP_MB);
+    }
+
+    /** The configured limit, capped to the card's VRAM: configs saved by older versions can hold up to 32 GB. */
+    public static int getConfiguredGeometryMemory() {
+        return Math.min(config.max_geometry_memory, GEOMETRY_MEMORY_LIMIT_MB);
     }
 
     /**

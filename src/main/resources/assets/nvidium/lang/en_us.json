@@ -5,7 +5,7 @@
   "nvidium.options.automatic_memory_limit.name": "Automatic memory limit",
   "nvidium.options.automatic_memory_limit.tooltip": "Automatically determines the memory limit to set given the amount of available vram on your system (turn this off and press Apply to set Max gpu memory yourself)",
   "nvidium.options.max_gpu_memory.name": "Max gpu memory",
-  "nvidium.options.max_gpu_memory.tooltip": "Max gpu memory allowed, will start to cull chunks if this limit is hit. Only editable while Automatic memory limit is off.",
+  "nvidium.options.max_gpu_memory.tooltip": "Max gpu memory allowed, will start to cull chunks if this limit is hit. The slider ends at the VRAM size of your card; leave some of it free for textures and other programs. Only editable while Automatic memory limit is off.",
   "nvidium.options.enable_temporal_coherence.name": "Enables temporal coherence",
   "nvidium.options.enable_temporal_coherence.tooltip": "Removes artifacting when turning around",
   "nvidium.options.mb": "%s Mbs",

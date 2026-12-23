@@ -115,7 +115,7 @@ public class NvidiumWorldRenderer {
             max_geometry_memory -= 1024;//Minus 1gb of vram
             max_geometry_memory = Math.max(2048, max_geometry_memory);//Minimum 2 gb of vram
         } else {
-            max_geometry_memory = Nvidium.config.max_geometry_memory;
+            max_geometry_memory = Nvidium.getConfiguredGeometryMemory();
         }
     }
 

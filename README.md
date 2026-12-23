@@ -16,7 +16,7 @@ Licencja bez zmian: LGPL-3.0, autor oryginału: Cortex (MCRcortex).
 ## Instalacja
 
 1. Embeddium 0.3.36 lub nowszy z Retried/embeddium w folderze `mods`.
-2. Jar Nvidium (`nvidium-0.3.1-forge.1+mc1.19.2.jar`) obok niego.
+2. Jar Nvidium (`nvidium-0.3.1-forge.3+mc1.19.2.jar`) obok niego.
 3. Ustawienia: zakładka „Nvidium” w ustawieniach wideo Embeddium (tylko na zgodnej karcie).
 
 ## Co się zmieniło względem wersji Fabric
@@ -29,6 +29,7 @@ Licencja bez zmian: LGPL-3.0, autor oryginału: Cortex (MCRcortex).
 | Strona opcji przez API Embeddium (`OptionGUIConstructionEvent`) zamiast mixinu do `SodiumOptionsGUI`; opcje mają własne identyfikatory | Embeddium ma własny ekran ustawień. |
 | Opcje, które wymagały przeładowania shaderów, przeładowują teraz cały renderer (`REQUIRES_RENDERER_RELOAD`) | Bez mixinu dopisującego nową wartość do enuma `OptionFlag` Embeddium. |
 | Typ wierzchołków Nvidium jest podmieniany w zmiennej lokalnej konstruktora `RenderSectionManager` | Embeddium używa tej zmiennej i dla budowania chunków, i dla własnego renderera. |
+| Suwak „Max gpu memory” kończy się na pamięci VRAM wykrytej karty (np. 8192 MB na RTX 2070 Super) zamiast na stałych 32 GB | Limit większy niż pamięć karty nie ma sensu. Większa wartość z dawnego configu jest przycinana. |
 | Sprawdzanie Iris zastąpione `ShaderModBridge` z Embeddium | Na Forge 1.19.2 nie ma Iris, jest Oculus. |
 
 ## Budowanie

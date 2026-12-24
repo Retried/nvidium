@@ -35,11 +35,14 @@ Licencja bez zmian: LGPL-3.0, autor oryginału: Cortex (MCRcortex).
 ## Budowanie
 
 ```
-# jar Embeddium 0.3.36+ (z Retried/embeddium) do katalogu libs/, np. libs/embeddium-0.3.36+mc1.19.2.jar
+# jar Embeddium z https://github.com/Retried/embeddium/releases do katalogu libs/: libs/embeddium-0.3.42+mc1.19.2.jar
 ./gradlew build
 ```
 
 Wersję Embeddium ustawia `embeddium_version` w `gradle.properties`. Gotowy jar jest w `build/libs/`.
+
+Wydania robi CI: gdy na `19.2/forge` trafi nowa `mod_version`, `auto-release.yml` buduje jar i tworzy tag
+`<wersja>-mc1.19.2` oraz GitHub Release. Wersja Embeddium z `embeddium_version` musi mieć wydanie w Retried/embeddium.
 
 ---
 

@@ -1,0 +1,76 @@
+# Publishes a GitHub Release with the 1.19.2 Forge jar when a push to 19.2/forge carries a mod_version
+# (gradle.properties) that has no <version>-mc1.19.2 tag yet; the tag is created together with the release.
+# Pushes that don't change the version, and pull requests, only build the jar and keep it as an artifact
+name: auto-release
+
+on:
+  push:
+    branches:
+      - '19.2/forge'
+  pull_request:
+    branches:
+      - '19.2/forge'
+
+permissions:
+  contents: write
+
+# A newer push waits for the running release instead of racing it for the same tag
+concurrency:
+  group: auto-release-${{ github.ref }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Decide what to release
+        id: version
+        run: |
+          set -euo pipefail
+          version=$(sed -nE 's/^\s*mod_version\s*=\s*(\S+)\s*$/\1/p' gradle.properties)
+          [ -n "$version" ] || { echo "::error::No mod_version in gradle.properties"; exit 1; }
+          tag="$version-mc1.19.2"
+          # A tag on this very commit means that a release run is being repeated
+          tagged=$(git rev-parse -q --verify "refs/tags/$tag^{commit}" || true)
+          if [ -z "$tagged" ] || [ "$tagged" = "$(git rev-parse HEAD)" ]; then release=true; else release=false; fi
+          # Pull requests only check that the release would build
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then release=false; fi
+          echo "Version $version, tag $tag, release: $release" | tee -a "$GITHUB_STEP_SUMMARY"
+          printf 'tag=%s\nrelease=%s\n' "$tag" "$release" >> "$GITHUB_OUTPUT"
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: 17
+      - name: Download Embeddium to compile against
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # 0.3.42+mc1.19.2 is in the release tagged 0.3.42-mc1.19.2
+          embeddium=$(sed -n 's/^embeddium_version=//p' gradle.properties)
+          gh release download "${embeddium/+/-}" -R Retried/embeddium -p "embeddium-$embeddium.jar" -D libs
+      - name: Build
+        run: ./gradlew build
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nvidium
+          path: build/libs/nvidium-*.jar
+          if-no-files-found: error
+      - name: Create GitHub Release
+        if: steps.version.outputs.release == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          # Used only when the tag doesn't exist yet
+          target_commitish: ${{ github.sha }}
+          name: Nvidium ${{ steps.version.outputs.tag }} (MC 1.19.2, Forge 43.3.8)
+          body: |
+            Requires Minecraft 1.19.2, Forge 43.3.8+, an NVIDIA GTX 16xx / RTX or newer card, and Embeddium 0.3.36+ for 1.19.2 from [Retried/embeddium](https://github.com/Retried/embeddium/releases).
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: build/libs/nvidium-*.jar

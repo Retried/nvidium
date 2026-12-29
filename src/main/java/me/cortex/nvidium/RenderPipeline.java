@@ -205,9 +205,11 @@ public class RenderPipeline {
                     // in a reverse order to this in the section_raster/task.glsl shader
                     regions.add(((rm.distance(i, chunkPos.x, chunkPos.y, chunkPos.z))<<16)|i);
                     visibleRegions++;
+                    // Forge port: a region that comes into view may have an order from a different camera position
+                    boolean newlyVisible = !regionVisibilityTracker.get(i);
                     regionVisibilityTracker.set(i);
 
-                    if (rm.isRegionInACameraAxis(i, px, py, pz)) {
+                    if (newlyVisible || rm.isRegionInACameraAxis(i, px, py, pz)) {
                         regionsToSort.add(i);
                     }
 
@@ -305,6 +307,11 @@ public class RenderPipeline {
             MemoryUtil.memPutByte(addr, (byte) (frameId++));
         }
 
+        // Forge port: commit before the sort list is built. Uploading a region's section metadata wipes the order the
+        // GPU sorted into it and enqueues the region for sorting; committed after the list, that sort only ran the next
+        // frame, so for one frame ice could be drawn before the water under it (flicker when crossing chunks).
+        sectionManager.commitChanges();//Commit all uploads done to the terrain and meta data
+
         if (Nvidium.config.translucency_sorting_level == TranslucencySortingLevel.NONE) {
             regionsToSort.clear();
         }
@@ -320,7 +327,6 @@ public class RenderPipeline {
             regionsToSort.clear();
         }
 
-        sectionManager.commitChanges();//Commit all uploads done to the terrain and meta data
         uploadStream.commit();
 
         TickableManager.TickAll();
